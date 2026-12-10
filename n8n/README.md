@@ -28,7 +28,7 @@ Every image is pinned to an exact version, so nothing changes until you change i
 | `postgres` | `postgres:18.7` | The database: workflows, encrypted credentials, execution history, and files that pass through workflows. |
 | `redis` | `redis:8.10.3-alpine` | The queue between the main instance and the workers. |
 
-Traefik, in front of n8n, lives in the `traefik/` folder (`traefik:v3.7.19`).
+Traefik, in front of n8n, lives in the `traefik/` folder (`traefik:v3.8.1`).
 
 Queue mode is what needs Redis and a worker. Without it, n8n runs every execution inside the main instance and needs only Postgres and a runner. This template uses queue mode so heavy workflows never slow the editor down, and so you can add workers later.
 
