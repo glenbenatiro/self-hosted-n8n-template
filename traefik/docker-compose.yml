@@ -3,7 +3,7 @@ name: traefik
 
 services:
   traefik:
-    image: "traefik:v3.7.19"
+    image: "traefik:v3.8.1"
     container_name: "traefik"
     # always, not unless-stopped: every site depends on Traefik, so it must come back whenever
     # Docker restarts (for example after an automatic Docker upgrade).
@@ -12,13 +12,15 @@ services:
       - no-new-privileges:true
     networks:
       - web
+      - socket-proxy
     ports:
       # IPv4 only. Docker publishes a bare "80:80" on IPv6 as well, and Docker's port rules
       # bypass the host firewall. Add "[::]:80:80" and "[::]:443:443" only if you need IPv6.
       - "0.0.0.0:80:80"
       - "0.0.0.0:443:443"
+    # No Docker socket here. Traefik reads containers through socket-proxy below
+    # (providers.docker.endpoint in traefik.yml).
     volumes:
-      - "/var/run/docker.sock:/var/run/docker.sock:ro"
       - "./traefik.yml:/etc/traefik/traefik.yml:ro"
       - "./dynamic:/etc/traefik/dynamic:ro"
       - "./acme.json:/etc/traefik/acme.json"
@@ -26,6 +28,9 @@ services:
     environment:
       # Only used by the DNS-01 challenge in traefik.cloudflare.example.yml. Set it in .env.
       - "CF_DNS_API_TOKEN=${CF_DNS_API_TOKEN:-}"
+    depends_on:
+      socket-proxy:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "traefik", "healthcheck", "--ping"]
       interval: 30s
@@ -38,6 +43,52 @@ services:
         max-size: "10m"
         max-file: "3"
 
+  # Filters what Traefik may ask the Docker API. Access to the Docker socket is the same as root
+  # on the host, so Traefik gets only the read calls its Docker provider needs: the API version,
+  # listing and inspecting containers and networks, and the event stream. Every other call, and
+  # every method other than GET and HEAD, is refused. Only the container named traefik may connect,
+  # and only over the internal socket-proxy network. No port is published.
+  # https://github.com/wollomatic/socket-proxy
+  socket-proxy:
+    image: "wollomatic/socket-proxy:1.14.0"
+    container_name: "traefik-socket-proxy"
+    restart: always
+    # Not root. The group must be the host's docker group, so the proxy can open the socket.
+    user: "65534:${DOCKER_GID:?set DOCKER_GID in .env to the id of the docker group: getent group docker}"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 64m
+    command:
+      - "-loglevel=info"
+      - "-listenip=0.0.0.0"
+      - "-allowfrom=traefik"
+      - "-allowhealthcheck"
+      # Traefik negotiates the API version with HEAD /_ping first.
+      - "-allowHEAD=/_ping"
+      # The pattern must match the whole path (socket-proxy adds ^ and $).
+      - "-allowGET=/v1\\.[0-9]+/(version|containers/json|containers/[a-zA-Z0-9][a-zA-Z0-9_.-]*/json|networks|networks/[a-zA-Z0-9][a-zA-Z0-9_.-]*|events)"
+    volumes:
+      - "/var/run/docker.sock:/var/run/docker.sock:ro"
+    networks:
+      - socket-proxy
+    healthcheck:
+      test: ["CMD", "./healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
 networks:
   web:
     external: true
+  # Shared by Traefik and socket-proxy only. internal: no route to or from the outside.
+  socket-proxy:
+    internal: true

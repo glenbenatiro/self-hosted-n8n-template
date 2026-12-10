@@ -5,7 +5,9 @@
 # Traefik does NOT expand ${ENV} in this file, so values are written literally.
 
 global:
-  checkNewVersion: true
+  # No calls to Traefik's update and usage servers. Image versions are pinned in
+  # docker-compose.yml and bumped on purpose.
+  checkNewVersion: false
   sendAnonymousUsage: false
 
 api:
@@ -17,6 +19,8 @@ ping: {}
 
 providers:
   docker:
+    # Through the socket proxy in docker-compose.yml, not the Docker socket itself.
+    endpoint: "tcp://socket-proxy:2375"
     watch: true
     exposedByDefault: false
   file:

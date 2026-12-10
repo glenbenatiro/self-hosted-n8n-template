@@ -18,7 +18,7 @@ Traefik is the front door for every other service. It owns ports 80 and 443, get
    cp traefik.example.yml traefik.yml
    ```
 
-2. Copy the example env file and fill in your values:
+2. Copy the example env file and fill in your values. `DOCKER_GID` is the id of the host's `docker` group (`getent group docker` shows it), so the socket proxy can open the Docker socket without running as root:
    ```bash
    cp .env.example .env
    chmod 600 .env
@@ -71,10 +71,11 @@ networks:
 - TLS 1.2 or higher is enforced, with ECDHE cipher suites only, and handshakes that do not name a configured host are refused (`sniStrict`). These are in `dynamic/tls.yml`: Traefik ignores TLS options in the static `traefik.yml`.
 - HTTP automatically redirects to HTTPS.
 - Security headers (HSTS for 2 years, `nosniff`, `X-Frame-Options: DENY`) are applied to every router by a shared middleware at the entrypoint, in `dynamic/security-headers.yml`. No per-service header labels are needed.
-- The dashboard is turned off and anonymous usage reporting is disabled.
+- The dashboard is turned off, and Traefik makes no calls home: the new-version check and anonymous usage reporting are both disabled.
 - Ports are published on IPv4 only. Docker publishes a bare `80:80` on IPv6 too, and Docker's port rules skip the host firewall.
 - The access log goes to `logs/access.log` as JSON. Authorization and cookie headers are never logged.
-- The Traefik image is pinned (`traefik:v3.7.19`). Bump it deliberately rather than tracking a floating tag.
+- Traefik does not mount the Docker socket. Access to the socket is the same as root on the host, so a break-in into Traefik would hand over the server. Traefik reads containers through `socket-proxy` instead ([wollomatic/socket-proxy](https://github.com/wollomatic/socket-proxy)), which allows only the read calls Traefik's Docker provider needs: the API version, listing and inspecting containers and networks, and the event stream. It refuses every other call and every method other than GET and HEAD, accepts connections only from the `traefik` container, runs as a non-root user with a read-only filesystem, and sits on an internal network shared with Traefik alone. It publishes no port. Traefik finds it through `providers.docker.endpoint` in `traefik.yml`.
+- The images are pinned (`traefik:v3.8.1`, `wollomatic/socket-proxy:1.14.0`). Bump them deliberately rather than tracking a floating tag.
 - The `dynamic/` folder holds file-provider config, loaded automatically and mounted read-only: `tls.yml`, `security-headers.yml` and `cloudflare.yml` (only used by the Cloudflare configuration).
 
 ## Behind Cloudflare
