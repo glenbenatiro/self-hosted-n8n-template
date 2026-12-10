@@ -196,7 +196,7 @@ services:
 
   redis:
     <<: *logging
-    image: redis:8.10.3-alpine
+    image: redis:8.10.5-alpine
     container_name: n8n-redis
     restart: always
     networks:

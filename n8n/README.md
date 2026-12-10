@@ -26,7 +26,7 @@ Every image is pinned to an exact version, so nothing changes until you change i
 | `n8n-worker` | `n8nio/n8n:<N8N_VERSION>` | Takes executions off the queue and runs them, manual runs from the editor included. |
 | `n8n-worker-runner` | `n8nio/runners:<N8N_VERSION>-distroless` | Runs Code node code for its worker. It must be the same version as n8n, so it uses the same `N8N_VERSION`. |
 | `postgres` | `postgres:18.7` | The database: workflows, encrypted credentials, execution history, and files that pass through workflows. |
-| `redis` | `redis:8.10.3-alpine` | The queue between the main instance and the workers. |
+| `redis` | `redis:8.10.5-alpine` | The queue between the main instance and the workers. |
 
 Traefik, in front of n8n, lives in the `traefik/` folder (`traefik:v3.8.1`).
 
