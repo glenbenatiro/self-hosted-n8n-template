@@ -75,7 +75,7 @@ networks:
 - Ports are published on IPv4 only. Docker publishes a bare `80:80` on IPv6 too, and Docker's port rules skip the host firewall.
 - The access log goes to `logs/access.log` as JSON. Authorization and cookie headers are never logged.
 - Traefik does not mount the Docker socket. Access to the socket is the same as root on the host, so a break-in into Traefik would hand over the server. Traefik reads containers through `socket-proxy` instead ([wollomatic/socket-proxy](https://github.com/wollomatic/socket-proxy)), which allows only the read calls Traefik's Docker provider needs: the API version, listing and inspecting containers and networks, and the event stream. It refuses every other call and every method other than GET and HEAD, accepts connections only from the `traefik` container, runs as a non-root user with a read-only filesystem, and sits on an internal network shared with Traefik alone. It publishes no port. Traefik finds it through `providers.docker.endpoint` in `traefik.yml`.
-- The images are pinned (`traefik:v3.8.1`, `wollomatic/socket-proxy:1.14.0`). Bump them deliberately rather than tracking a floating tag.
+- The images are pinned (`traefik:v3.8.2`, `wollomatic/socket-proxy:1.14.0`). Bump them deliberately rather than tracking a floating tag.
 - The `dynamic/` folder holds file-provider config, loaded automatically and mounted read-only: `tls.yml`, `security-headers.yml` and `cloudflare.yml` (only used by the Cloudflare configuration).
 
 ## Behind Cloudflare

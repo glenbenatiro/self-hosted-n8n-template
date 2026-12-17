@@ -3,7 +3,7 @@ name: traefik
 
 services:
   traefik:
-    image: "traefik:v3.8.1"
+    image: "traefik:v3.8.2"
     container_name: "traefik"
     # always, not unless-stopped: every site depends on Traefik, so it must come back whenever
     # Docker restarts (for example after an automatic Docker upgrade).
